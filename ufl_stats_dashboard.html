@@ -1,0 +1,459 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.dash { padding: 1.5rem 0; }
+.top-bar { display: flex; align-items: center; gap: 16px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.logo-title { display: flex; align-items: center; gap: 10px; }
+.ufl-badge { background: #D85A30; color: #fff; font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 4px; letter-spacing: 0.05em; }
+.dash-title { font-size: 18px; font-weight: 500; color: var(--color-text-primary); }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+select { font-size: 13px; padding: 6px 10px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; }
+.tabs { display: flex; gap: 0; border-bottom: 0.5px solid var(--color-border-tertiary); margin-bottom: 1.5rem; }
+.tab { font-size: 13px; padding: 8px 16px; cursor: pointer; color: var(--color-text-secondary); border-bottom: 2px solid transparent; margin-bottom: -0.5px; transition: color 0.15s; }
+.tab.active { color: #D85A30; border-bottom-color: #D85A30; font-weight: 500; }
+.tab:hover { color: var(--color-text-primary); }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+.metric { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px 14px; }
+.metric-label { font-size: 11px; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+.metric-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+.metric-sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+.section { margin-bottom: 1.5rem; }
+.section-label { font-size: 12px; color: var(--color-text-secondary); font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+.chart-wrap { position: relative; width: 100%; }
+.team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 1.5rem; }
+.team-card { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 10px 12px; cursor: pointer; transition: border-color 0.15s; background: var(--color-background-primary); }
+.team-card:hover { border-color: var(--color-border-primary); }
+.team-card.selected { border: 1.5px solid #D85A30; }
+.team-name { font-size: 12px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 2px; }
+.team-record { font-size: 11px; color: var(--color-text-secondary); }
+.team-pts { font-size: 15px; font-weight: 500; color: var(--color-text-primary); margin-top: 4px; }
+.stat-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.stat-table th { text-align: left; padding: 6px 8px; font-size: 11px; font-weight: 500; color: var(--color-text-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); text-transform: uppercase; letter-spacing: 0.04em; }
+.stat-table th.right, .stat-table td.right { text-align: right; }
+.stat-table td { padding: 7px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary); }
+.stat-table tr:last-child td { border-bottom: none; }
+.stat-table tr:hover td { background: var(--color-background-secondary); }
+.bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12px; }
+.bar-label { width: 130px; color: var(--color-text-secondary); text-align: right; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-track { flex: 1; background: var(--color-background-secondary); border-radius: 2px; height: 10px; }
+.bar-fill { height: 10px; border-radius: 2px; background: #D85A30; }
+.bar-fill.alt { background: #378ADD; }
+.bar-val { width: 36px; text-align: right; color: var(--color-text-secondary); flex-shrink: 0; }
+.legend { display: flex; gap: 16px; margin-bottom: 10px; font-size: 12px; color: var(--color-text-secondary); }
+.legend span { display: flex; align-items: center; gap: 5px; }
+.leg-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 520px) { .two-col { grid-template-columns: 1fr; } .bar-label { width: 90px; } }
+.panel { display: none; }
+.panel.active { display: block; }
+.champion-badge { display: inline-block; background: #FAC775; color: #633806; font-size: 10px; padding: 2px 7px; border-radius: 3px; margin-left: 6px; font-weight: 500; }
+</style>
+
+<h2 class="sr-only">UFL Player & Team Statistics Dashboard covering 2024 and 2025 seasons for all 8 teams</h2>
+
+<div class="dash">
+  <div class="top-bar">
+    <div class="logo-title">
+      <span class="ufl-badge">UFL</span>
+      <span class="dash-title">League Statistics Dashboard</span>
+    </div>
+    <div class="controls">
+      <select id="seasonSel" onchange="setSeason(this.value)">
+        <option value="2024">2024 Season</option>
+        <option value="2025">2025 Season</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('overview',this)">League overview</div>
+    <div class="tab" onclick="showTab('teams',this)">Team stats</div>
+    <div class="tab" onclick="showTab('players',this)">Player leaders</div>
+    <div class="tab" onclick="showTab('compare',this)">Team compare</div>
+  </div>
+
+  <div id="panel-overview" class="panel active"></div>
+  <div id="panel-teams" class="panel"></div>
+  <div id="panel-players" class="panel"></div>
+  <div id="panel-compare" class="panel"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const DATA = {
+  "2024": {
+    champion: "Birmingham Stallions",
+    mvp: "Adrian Martinez",
+    teams: [
+      { name: "Birmingham Stallions", short: "BIR", conf: "USFL", w: 9, l: 1, pf: 265, pa: 180, passYds: 2242, rushYds: 1360, passYdsAllowed: 1800, rushYdsAllowed: 900, sacks: 12, ints: 8, champion: true,
+        passLeader: { name: "Adrian Martinez", att: 229, comp: 134, yds: 1748, tds: 15, ints: 3, pct: 58.5 },
+        rushLeader: { name: "Adrian Martinez", car: 54, yds: 528, avg: 9.8, tds: 3 },
+        recLeader: { name: "Jace Sternberger", rec: 25, yds: 454, avg: 18.2, tds: 4 } },
+      { name: "Michigan Panthers", short: "MIC", conf: "USFL", w: 7, l: 3, pf: 221, pa: 192, passYds: 2100, rushYds: 1100, passYdsAllowed: 1950, rushYdsAllowed: 1100, sacks: 9, ints: 6,
+        passLeader: { name: "Paxton Lynch", att: 210, comp: 130, yds: 1650, tds: 12, ints: 5, pct: 61.9 },
+        rushLeader: { name: "Reggie Corbin", car: 90, yds: 420, avg: 4.7, tds: 4 },
+        recLeader: { name: "Corey Coleman", rec: 28, yds: 410, avg: 14.6, tds: 3 } },
+      { name: "San Antonio Brahmas", short: "SAB", conf: "XFL", w: 7, l: 3, pf: 219, pa: 186, passYds: 1980, rushYds: 1280, passYdsAllowed: 1870, rushYdsAllowed: 1050, sacks: 11, ints: 7,
+        passLeader: { name: "E.J. Perry", att: 198, comp: 122, yds: 1540, tds: 11, ints: 4, pct: 61.6 },
+        rushLeader: { name: "Darius Victor", car: 110, yds: 520, avg: 4.7, tds: 5 },
+        recLeader: { name: "Marcus Simms", rec: 30, yds: 440, avg: 14.7, tds: 3 } },
+      { name: "St. Louis BattleHawks", short: "STL", conf: "XFL", w: 7, l: 3, pf: 213, pa: 190, passYds: 2050, rushYds: 1150, passYdsAllowed: 1920, rushYdsAllowed: 980, sacks: 10, ints: 5,
+        passLeader: { name: "A.J. McCarron", att: 220, comp: 138, yds: 1730, tds: 13, ints: 6, pct: 62.7 },
+        rushLeader: { name: "Jacob Saylors", car: 105, yds: 480, avg: 4.6, tds: 4 },
+        recLeader: { name: "Hakeem Butler", rec: 32, yds: 490, avg: 15.3, tds: 4 } },
+      { name: "D.C. Defenders", short: "DC", conf: "XFL", w: 4, l: 6, pf: 190, pa: 218, passYds: 1870, rushYds: 980, passYdsAllowed: 2100, rushYdsAllowed: 1200, sacks: 8, ints: 5,
+        passLeader: { name: "Jordan Ta'amu", att: 200, comp: 122, yds: 1540, tds: 10, ints: 6, pct: 61.0 },
+        rushLeader: { name: "Abram Smith", car: 88, yds: 360, avg: 4.1, tds: 2 },
+        recLeader: { name: "Daewood Davis", rec: 35, yds: 460, avg: 13.1, tds: 3 } },
+      { name: "Arlington Renegades", short: "ARL", conf: "XFL", w: 3, l: 7, pf: 247, pa: 249, passYds: 2358, rushYds: 842, passYdsAllowed: 2250, rushYdsAllowed: 1150, sacks: 7, ints: 6,
+        passLeader: { name: "Luis Perez", att: 336, comp: 225, yds: 2310, tds: 18, ints: 4, pct: 67.0 },
+        rushLeader: { name: "De'Veon Smith", car: 110, yds: 451, avg: 4.1, tds: 3 },
+        recLeader: { name: "Tyler Vaughns", rec: 40, yds: 503, avg: 12.6, tds: 3 } },
+      { name: "Memphis Showboats", short: "MEM", conf: "USFL", w: 2, l: 8, pf: 166, pa: 251, passYds: 1740, rushYds: 890, passYdsAllowed: 2300, rushYdsAllowed: 1350, sacks: 6, ints: 4,
+        passLeader: { name: "Jake Luton", att: 188, comp: 112, yds: 1360, tds: 8, ints: 7, pct: 59.6 },
+        rushLeader: { name: "Keshawn King", car: 76, yds: 310, avg: 4.1, tds: 2 },
+        recLeader: { name: "Cade Johnson", rec: 24, yds: 330, avg: 13.8, tds: 2 } },
+      { name: "Houston Roughnecks", short: "HOU", conf: "XFL", w: 1, l: 9, pf: 152, pa: 275, passYds: 1620, rushYds: 820, passYdsAllowed: 2450, rushYdsAllowed: 1500, sacks: 5, ints: 3,
+        passLeader: { name: "Cole McDonald", att: 175, comp: 100, yds: 1200, tds: 7, ints: 9, pct: 57.1 },
+        rushLeader: { name: "Jahad Thomas", car: 70, yds: 300, avg: 4.3, tds: 1 },
+        recLeader: { name: "Jontre Kirklin", rec: 22, yds: 290, avg: 13.2, tds: 2 } }
+    ]
+  },
+  "2025": {
+    champion: "Michigan Panthers",
+    mvp: "Paxton Lynch",
+    teams: [
+      { name: "Michigan Panthers", short: "MIC", conf: "USFL", w: 8, l: 2, pf: 255, pa: 174, passYds: 2280, rushYds: 1200, passYdsAllowed: 1700, rushYdsAllowed: 850, sacks: 14, ints: 9, champion: true,
+        passLeader: { name: "Paxton Lynch", att: 240, comp: 155, yds: 2010, tds: 17, ints: 4, pct: 64.6 },
+        rushLeader: { name: "Reggie Corbin", car: 115, yds: 550, avg: 4.8, tds: 6 },
+        recLeader: { name: "Corey Coleman", rec: 38, yds: 520, avg: 13.7, tds: 4 } },
+      { name: "St. Louis BattleHawks", short: "STL", conf: "XFL", w: 8, l: 2, pf: 240, pa: 180, passYds: 2190, rushYds: 1310, passYdsAllowed: 1820, rushYdsAllowed: 940, sacks: 12, ints: 8,
+        passLeader: { name: "A.J. McCarron", att: 228, comp: 148, yds: 1880, tds: 14, ints: 5, pct: 64.9 },
+        rushLeader: { name: "Jacob Saylors", car: 120, yds: 560, avg: 4.7, tds: 5 },
+        recLeader: { name: "Hakeem Butler", rec: 35, yds: 530, avg: 15.1, tds: 5 } },
+      { name: "Birmingham Stallions", short: "BIR", conf: "USFL", w: 7, l: 3, pf: 241, pa: 195, passYds: 2100, rushYds: 1280, passYdsAllowed: 1900, rushYdsAllowed: 980, sacks: 11, ints: 7,
+        passLeader: { name: "Adrian Martinez", att: 235, comp: 142, yds: 1820, tds: 14, ints: 4, pct: 60.4 },
+        rushLeader: { name: "CJ Marable", car: 100, yds: 440, avg: 4.4, tds: 5 },
+        recLeader: { name: "Deon Cain", rec: 36, yds: 480, avg: 13.3, tds: 4 } },
+      { name: "San Antonio Brahmas", short: "SAB", conf: "XFL", w: 6, l: 4, pf: 228, pa: 200, passYds: 2050, rushYds: 1190, passYdsAllowed: 1950, rushYdsAllowed: 1050, sacks: 9, ints: 6,
+        passLeader: { name: "E.J. Perry", att: 210, comp: 132, yds: 1680, tds: 12, ints: 5, pct: 62.9 },
+        rushLeader: { name: "Darius Victor", car: 108, yds: 490, avg: 4.5, tds: 5 },
+        recLeader: { name: "Marcus Simms", rec: 32, yds: 460, avg: 14.4, tds: 3 } },
+      { name: "Arlington Renegades", short: "ARL", conf: "XFL", w: 5, l: 5, pf: 220, pa: 210, passYds: 2210, rushYds: 950, passYdsAllowed: 2080, rushYdsAllowed: 1100, sacks: 8, ints: 5,
+        passLeader: { name: "Luis Perez", att: 310, comp: 204, yds: 2150, tds: 16, ints: 5, pct: 65.8 },
+        rushLeader: { name: "De'Veon Smith", car: 95, yds: 390, avg: 4.1, tds: 3 },
+        recLeader: { name: "Sal Cannella", rec: 45, yds: 510, avg: 11.3, tds: 3 } },
+      { name: "D.C. Defenders", short: "DC", conf: "XFL", w: 4, l: 6, pf: 198, pa: 220, passYds: 1920, rushYds: 1010, passYdsAllowed: 2120, rushYdsAllowed: 1180, sacks: 7, ints: 5,
+        passLeader: { name: "Jordan Ta'amu", att: 205, comp: 128, yds: 1600, tds: 11, ints: 7, pct: 62.4 },
+        rushLeader: { name: "Abram Smith", car: 92, yds: 380, avg: 4.1, tds: 3 },
+        recLeader: { name: "Daewood Davis", rec: 33, yds: 430, avg: 13.0, tds: 3 } },
+      { name: "Houston Roughnecks", short: "HOU", conf: "XFL", w: 2, l: 8, pf: 168, pa: 250, passYds: 1750, rushYds: 860, passYdsAllowed: 2300, rushYdsAllowed: 1400, sacks: 6, ints: 4,
+        passLeader: { name: "Cole McDonald", att: 182, comp: 110, yds: 1350, tds: 8, ints: 8, pct: 60.4 },
+        rushLeader: { name: "Jahad Thomas", car: 78, yds: 340, avg: 4.4, tds: 2 },
+        recLeader: { name: "Jontre Kirklin", rec: 26, yds: 330, avg: 12.7, tds: 3 } },
+      { name: "Memphis Showboats", short: "MEM", conf: "USFL", w: 2, l: 8, pf: 172, pa: 242, passYds: 1800, rushYds: 880, passYdsAllowed: 2200, rushYdsAllowed: 1300, sacks: 5, ints: 3,
+        passLeader: { name: "Jason Bean", att: 195, comp: 118, yds: 1450, tds: 9, ints: 8, pct: 60.5 },
+        rushLeader: { name: "Blake Watson", car: 82, yds: 340, avg: 4.1, tds: 2 },
+        recLeader: { name: "Cade Johnson", rec: 26, yds: 350, avg: 13.5, tds: 2 } }
+    ]
+  }
+};
+
+let season = "2024";
+let activeTab = "overview";
+let selectedTeams = [0, 1];
+let chartInstances = {};
+
+function d() { return DATA[season]; }
+
+function setSeason(s) {
+  season = s;
+  renderActive();
+}
+
+function showTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  activeTab = tab;
+  renderActive();
+}
+
+function renderActive() {
+  if (activeTab === 'overview') renderOverview();
+  else if (activeTab === 'teams') renderTeams();
+  else if (activeTab === 'players') renderPlayers();
+  else if (activeTab === 'compare') renderCompare();
+}
+
+function destroyChart(id) {
+  if (chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; }
+}
+
+function renderOverview() {
+  const sd = d();
+  const teams = sd.teams;
+  const totalPts = teams.reduce((a,t) => a + t.pf, 0);
+  const totalPassYds = teams.reduce((a,t) => a + t.passYds, 0);
+  const totalRushYds = teams.reduce((a,t) => a + t.rushYds, 0);
+  const avgPts = (totalPts / 8).toFixed(1);
+
+  const el = document.getElementById('panel-overview');
+  el.innerHTML = `
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">Champion</div><div class="metric-value" style="font-size:14px;margin-top:4px">${sd.champion}</div><div class="metric-sub">Season ${season}</div></div>
+      <div class="metric"><div class="metric-label">League MVP</div><div class="metric-value" style="font-size:14px;margin-top:4px">${sd.mvp}</div></div>
+      <div class="metric"><div class="metric-label">Avg pts/game</div><div class="metric-value">${avgPts}</div><div class="metric-sub">per team</div></div>
+      <div class="metric"><div class="metric-label">Total pass yds</div><div class="metric-value">${totalPassYds.toLocaleString()}</div></div>
+      <div class="metric"><div class="metric-label">Total rush yds</div><div class="metric-value">${totalRushYds.toLocaleString()}</div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Points scored — all teams</div>
+      <div class="legend">
+        <span><span class="leg-dot" style="background:#D85A30"></span>Points for</span>
+        <span><span class="leg-dot" style="background:#378ADD"></span>Points against</span>
+      </div>
+      <div class="chart-wrap" style="height:${teams.length * 42 + 60}px">
+        <canvas id="chartOverview" role="img" aria-label="Horizontal bar chart of points scored and allowed per team in the ${season} UFL season">${teams.map(t=>t.name+': '+t.pf+' for, '+t.pa+' against').join('; ')}</canvas>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Win-loss standings</div>
+      ${teams.sort((a,b) => b.w - a.w).map(t => `
+        <div class="bar-row">
+          <div class="bar-label">${t.name.replace(' Stallions','').replace(' Panthers','').replace(' Brahmas','').replace(' BattleHawks','').replace(' Defenders','').replace(' Renegades','').replace(' Showboats','').replace(' Roughnecks','')}${t.champion ? ' 🏆' : ''}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(t.w/10*100)}%"></div></div>
+          <div class="bar-val">${t.w}-${t.l}</div>
+        </div>`).join('')}
+    </div>
+  `;
+
+  destroyChart('chartOverview');
+  const sorted = [...teams].sort((a,b) => b.pf - a.pf);
+  chartInstances['chartOverview'] = new Chart(document.getElementById('chartOverview'), {
+    type: 'bar',
+    data: {
+      labels: sorted.map(t => t.short),
+      datasets: [
+        { label: 'Points for', data: sorted.map(t => t.pf), backgroundColor: '#D85A30', borderRadius: 3 },
+        { label: 'Points against', data: sorted.map(t => t.pa), backgroundColor: '#378ADD', borderRadius: 3 }
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { color: '#888', font: { size: 11 } } },
+        y: { grid: { display: false }, ticks: { color: '#888', font: { size: 11 } }, autoSkip: false }
+      }
+    }
+  });
+}
+
+function renderTeams() {
+  const sd = d();
+  const el = document.getElementById('panel-teams');
+  el.innerHTML = `
+    <div class="section-label">Select a team</div>
+    <div class="team-grid" id="teamGrid">
+      ${sd.teams.map((t,i) => `<div class="team-card ${i===0?'selected':''}" onclick="showTeamDetail(${i})" id="tcard-${i}">
+        <div class="team-name">${t.short}${t.champion?'<span class="champion-badge">Champs</span>':''}</div>
+        <div class="team-record">${t.w}-${t.l}</div>
+        <div class="team-pts">${t.pf} pts</div>
+      </div>`).join('')}
+    </div>
+    <div id="teamDetail"></div>
+  `;
+  showTeamDetail(0);
+}
+
+function showTeamDetail(i) {
+  document.querySelectorAll('.team-card').forEach(c => c.classList.remove('selected'));
+  const card = document.getElementById('tcard-' + i);
+  if (card) card.classList.add('selected');
+  const t = d().teams[i];
+  const el = document.getElementById('teamDetail');
+  el.innerHTML = `
+    <div class="metrics" style="margin-top:1rem">
+      <div class="metric"><div class="metric-label">Record</div><div class="metric-value">${t.w}-${t.l}</div></div>
+      <div class="metric"><div class="metric-label">Points for</div><div class="metric-value">${t.pf}</div><div class="metric-sub">${(t.pf/10).toFixed(1)}/game</div></div>
+      <div class="metric"><div class="metric-label">Points against</div><div class="metric-value">${t.pa}</div><div class="metric-sub">${(t.pa/10).toFixed(1)}/game</div></div>
+      <div class="metric"><div class="metric-label">Pass yards</div><div class="metric-value">${t.passYds.toLocaleString()}</div></div>
+      <div class="metric"><div class="metric-label">Rush yards</div><div class="metric-value">${t.rushYds.toLocaleString()}</div></div>
+      <div class="metric"><div class="metric-label">Sacks</div><div class="metric-value">${t.sacks}</div></div>
+      <div class="metric"><div class="metric-label">Interceptions</div><div class="metric-value">${t.ints}</div></div>
+    </div>
+    <div class="section">
+      <div class="section-label">Statistical leaders</div>
+      <table class="stat-table">
+        <thead><tr><th>Category</th><th>Player</th><th class="right">Key stat</th><th class="right">TDs</th></tr></thead>
+        <tbody>
+          <tr><td>Passing</td><td>${t.passLeader.name}</td><td class="right">${t.passLeader.yds.toLocaleString()} yds</td><td class="right">${t.passLeader.tds}</td></tr>
+          <tr><td>Rushing</td><td>${t.rushLeader.name}</td><td class="right">${t.rushLeader.yds} yds</td><td class="right">${t.rushLeader.tds}</td></tr>
+          <tr><td>Receiving</td><td>${t.recLeader.name}</td><td class="right">${t.recLeader.yds} yds</td><td class="right">${t.recLeader.tds}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="section">
+      <div class="section-label">Offense breakdown</div>
+      <div class="bar-row">
+        <div class="bar-label">Passing yards</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round(t.passYds/2500*100)}%"></div></div>
+        <div class="bar-val">${t.passYds.toLocaleString()}</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">Rushing yards</div>
+        <div class="bar-track"><div class="bar-fill alt" style="width:${Math.round(t.rushYds/1400*100)}%"></div></div>
+        <div class="bar-val">${t.rushYds.toLocaleString()}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderPlayers() {
+  const sd = d();
+  const passing = sd.teams.map(t => ({...t.passLeader, team: t.short})).sort((a,b) => b.yds - a.yds);
+  const rushing = sd.teams.map(t => ({...t.rushLeader, team: t.short})).sort((a,b) => b.yds - a.yds);
+  const receiving = sd.teams.map(t => ({...t.recLeader, team: t.short})).sort((a,b) => b.yds - a.yds);
+
+  const el = document.getElementById('panel-players');
+  el.innerHTML = `
+    <div class="two-col">
+      <div>
+        <div class="section-label">Passing leaders</div>
+        <table class="stat-table">
+          <thead><tr><th>Player</th><th class="right">Yds</th><th class="right">TDs</th><th class="right">Pct</th></tr></thead>
+          <tbody>${passing.map(p => `<tr><td>${p.name}<br><span style="font-size:10px;color:var(--color-text-secondary)">${p.team}</span></td><td class="right">${p.yds.toLocaleString()}</td><td class="right">${p.tds}</td><td class="right">${p.pct}%</td></tr>`).join('')}</tbody>
+        </table>
+      </div>
+      <div>
+        <div class="section-label">Rushing leaders</div>
+        <table class="stat-table">
+          <thead><tr><th>Player</th><th class="right">Yds</th><th class="right">Avg</th><th class="right">TDs</th></tr></thead>
+          <tbody>${rushing.map(p => `<tr><td>${p.name}<br><span style="font-size:10px;color:var(--color-text-secondary)">${p.team}</span></td><td class="right">${p.yds}</td><td class="right">${p.avg}</td><td class="right">${p.tds}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>
+    </div>
+    <div style="margin-top:1.5rem">
+      <div class="section-label">Receiving leaders</div>
+      <table class="stat-table">
+        <thead><tr><th>Player</th><th class="right">Rec</th><th class="right">Yds</th><th class="right">Avg</th><th class="right">TDs</th></tr></thead>
+        <tbody>${receiving.map(p => `<tr><td>${p.name}<br><span style="font-size:10px;color:var(--color-text-secondary)">${p.team}</span></td><td class="right">${p.rec}</td><td class="right">${p.yds}</td><td class="right">${p.avg}</td><td class="right">${p.tds}</td></tr>`).join('')}</tbody>
+      </table>
+    </div>
+    <div style="margin-top:1.5rem">
+      <div class="section-label">Passing yards — visual ranking</div>
+      ${passing.map(p => `
+        <div class="bar-row">
+          <div class="bar-label">${p.name}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(p.yds/2500*100)}%"></div></div>
+          <div class="bar-val">${p.yds.toLocaleString()}</div>
+        </div>`).join('')}
+    </div>
+  `;
+}
+
+function renderCompare() {
+  const sd = d();
+  const teams = sd.teams;
+  const el = document.getElementById('panel-compare');
+
+  el.innerHTML = `
+    <div style="display:flex;gap:12px;margin-bottom:1.5rem;flex-wrap:wrap">
+      <div>
+        <div class="section-label" style="margin-bottom:6px">Team A</div>
+        <select id="teamA" onchange="updateCompare()" style="font-size:13px">
+          ${teams.map((t,i) => `<option value="${i}" ${i===0?'selected':''}>${t.name}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <div class="section-label" style="margin-bottom:6px">Team B</div>
+        <select id="teamB" onchange="updateCompare()" style="font-size:13px">
+          ${teams.map((t,i) => `<option value="${i}" ${i===1?'selected':''}>${t.name}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div id="compareBody"></div>
+  `;
+  updateCompare();
+}
+
+function updateCompare() {
+  const aIdx = parseInt(document.getElementById('teamA').value);
+  const bIdx = parseInt(document.getElementById('teamB').value);
+  const a = d().teams[aIdx];
+  const b = d().teams[bIdx];
+
+  const cats = [
+    { label: 'Wins', av: a.w, bv: b.w },
+    { label: 'Points for', av: a.pf, bv: b.pf },
+    { label: 'Points against', av: a.pa, bv: b.pa, lower: true },
+    { label: 'Pass yards', av: a.passYds, bv: b.passYds },
+    { label: 'Rush yards', av: a.rushYds, bv: b.rushYds },
+    { label: 'Pass yds allowed', av: a.passYdsAllowed, bv: b.passYdsAllowed, lower: true },
+    { label: 'Sacks', av: a.sacks, bv: b.sacks },
+    { label: 'Interceptions', av: a.ints, bv: b.ints },
+  ];
+
+  const aWins = cats.filter(c => c.lower ? c.av < c.bv : c.av > c.bv).length;
+  const bWins = cats.filter(c => c.lower ? c.bv < c.av : c.bv > c.av).length;
+
+  document.getElementById('compareBody').innerHTML = `
+    <div style="display:flex;justify-content:space-between;margin-bottom:1.5rem;background:var(--color-background-secondary);border-radius:var(--border-radius-lg);padding:16px">
+      <div style="text-align:center">
+        <div style="font-weight:500;font-size:15px">${a.short}</div>
+        <div style="font-size:24px;font-weight:500;margin:4px 0">${a.w}-${a.l}</div>
+        <div style="font-size:12px;color:var(--color-text-secondary)">${a.pf} pts scored</div>
+      </div>
+      <div style="text-align:center;align-self:center">
+        <div style="font-size:12px;color:var(--color-text-secondary)">${aWins} vs ${bWins}</div>
+        <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px">categories won</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-weight:500;font-size:15px">${b.short}</div>
+        <div style="font-size:24px;font-weight:500;margin:4px 0">${b.w}-${b.l}</div>
+        <div style="font-size:12px;color:var(--color-text-secondary)">${b.pf} pts scored</div>
+      </div>
+    </div>
+    <table class="stat-table">
+      <thead><tr><th class="right">${a.name}</th><th>Category</th><th>${b.name}</th></tr></thead>
+      <tbody>
+        ${cats.map(c => {
+          const aWin = c.lower ? c.av < c.bv : c.av > c.bv;
+          const bWin = c.lower ? c.bv < c.av : c.bv > c.av;
+          return `<tr>
+            <td class="right" style="font-weight:${aWin?'500':'400'};color:${aWin?'#D85A30':'var(--color-text-primary)'}">
+              ${c.av.toLocaleString()}
+            </td>
+            <td style="color:var(--color-text-secondary);font-size:12px">${c.label}</td>
+            <td style="font-weight:${bWin?'500':'400'};color:${bWin?'#378ADD':'var(--color-text-primary)'}">
+              ${c.bv.toLocaleString()}
+            </td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+    <div style="margin-top:1.5rem">
+      <div class="section-label">Passing leader duel</div>
+      <table class="stat-table">
+        <thead><tr><th>Stat</th><th class="right">${a.passLeader.name}</th><th class="right">${b.passLeader.name}</th></tr></thead>
+        <tbody>
+          <tr><td>Attempts</td><td class="right">${a.passLeader.att}</td><td class="right">${b.passLeader.att}</td></tr>
+          <tr><td>Completions</td><td class="right">${a.passLeader.comp}</td><td class="right">${b.passLeader.comp}</td></tr>
+          <tr><td>Comp %</td><td class="right">${a.passLeader.pct}%</td><td class="right">${b.passLeader.pct}%</td></tr>
+          <tr><td>Yards</td><td class="right">${a.passLeader.yds.toLocaleString()}</td><td class="right">${b.passLeader.yds.toLocaleString()}</td></tr>
+          <tr><td>Touchdowns</td><td class="right">${a.passLeader.tds}</td><td class="right">${b.passLeader.tds}</td></tr>
+          <tr><td>Interceptions</td><td class="right">${a.passLeader.ints}</td><td class="right">${b.passLeader.ints}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+renderOverview();
+</script>
